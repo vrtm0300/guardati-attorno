@@ -292,12 +292,19 @@ const AZIONI = {
    Se non le capisce, non dice nulla: meglio niente che un'informazione sbagliata. */
 const GIORNI = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const GIORNI_IT = { Mo: "lun", Tu: "mar", We: "mer", Th: "gio", Fr: "ven", Sa: "sab", Su: "dom", PH: "festivi", off: "chiuso" };
+const MESI = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MESI_IT = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+const DATE = new RegExp(`^((?:${MESI.join("|")}) \\d{1,2}(?:, ?(?:${MESI.join("|")}) \\d{1,2})*) off$`);
+/* «Tu off, Jan 1, Dec 25 off» sono due regole in una: il giorno della settimana e i giorni dell'anno. */
+const regole = (orari) => orari.replace(/off, ?(?=[A-Z][a-z]{2} \d)/g, "off; ").split(";").map((x) => x.trim()).filter(Boolean);
 function apertoOra(orari, d = new Date()) {
   if (!orari) return null;
   if (orari.trim() === "24/7") return true;
   const oggi = GIORNI[d.getDay()], min = d.getHours() * 60 + d.getMinutes();
   let esito = null;
-  for (const parte of orari.split(";").map((x) => x.trim()).filter(Boolean)) {
+  for (const parte of regole(orari)) {
+    const date = parte.match(DATE);
+    if (date) { if (date[1].split(",").some((x) => x.trim() === `${MESI[d.getMonth()]} ${d.getDate()}`)) return false; continue; }
     const m = parte.match(/^((?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)\s+(.+)$/);
     if (!m) { if (/^\d{1,2}:\d{2}-/.test(parte)) { esito = dentroFasce(parte, min); continue; } return null; }
     const giorni = m[1].split(",").flatMap((g) => { const [a, b] = g.split("-"); if (!b) return [a]; const ia = GIORNI.indexOf(a), ib = GIORNI.indexOf(b); const out = []; for (let k = ia; ; k = (k + 1) % 7) { out.push(GIORNI[k]); if (k === ib) break; } return out; });
@@ -316,7 +323,7 @@ function dentroFasce(testo, min) {
   }
   return ok;
 }
-const orariItaliano = (o) => o.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g, (g) => GIORNI_IT[g]).replace(/;\s*/g, " · ");
+const orariItaliano = (o) => regole(o).join("; ").replace(new RegExp(`\\b(${MESI.join("|")}) (\\d{1,2})`, "g"), (_, m, g) => `${g} ${MESI_IT[MESI.indexOf(m)]}`).replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g, (g) => GIORNI_IT[g]).replace(/;\s*/g, " · ");
 
 async function apriLuogo(osm, centra = false) {
   const l = TUTTI.find((x) => x.osm === osm); if (!l) return;
@@ -1132,7 +1139,7 @@ function benvenuto() {
   const b = document.createElement("div"); b.className = "benvenuto";
   b.innerHTML = `<span class="marchio"><i></i>Guardati attorno</span>
     <h1>Il tuo territorio, a portata di mano.</h1>
-    <p class="nota-tenue">Prenota, compra, scopri e resta informato su tutto il ${esc(T.nome)}. Qualche domanda e cominciamo: potrai cambiare tutto dopo.</p>
+    <p class="nota-tenue">Cerca i luoghi del ${esc(T.nome)}, scopri che cosa sono e uniscili in un itinerario. Qualche domanda e cominciamo: potrai cambiare tutto dopo.</p>
     ${moduloDati({}, "Comincia")}
     <p class="fonte">I dati restano sul tuo telefono.</p>`;
   document.body.append(b);
@@ -1237,7 +1244,8 @@ function avvia() {
   if (leggi("grande", false)) document.documentElement.classList.add("grande");
   prepara();
   mappa = L.map("mappa", { zoomControl: false }).fitBounds(L.latLngBounds(T.comuni.map((c) => [c.centro.lat, c.centro.lon])).pad(0.05));
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  // openstreetmap.org non risponde dalla Cina, openstreetmap.de sì (provato il 24/12/2026).
+  L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mappa);
   strato = (L.markerClusterGroup ? L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 44, disableClusteringAtZoom: 17 }) : L.layerGroup()).addTo(mappa);
   $("#cerca").addEventListener("input", (ev) => { S.testo = ev.target.value; S.cat = null; S.sotto = null; aggiorna(); if (S.testo) altezza("medio"); });

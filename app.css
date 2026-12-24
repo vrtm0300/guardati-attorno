@@ -83,6 +83,8 @@ svg.i { width: 1.25em; height: 1.25em; flex: none; stroke: currentColor; fill: n
 .etich.ok { background: #e6f5ee; color: #12643f; }
 .dati { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; color: var(--testo); font-size: .95rem; }
 .dati li { display: flex; gap: 8px; align-items: flex-start; }
+/* Un indirizzo web lungo va a capo: prima allargava la scheda e tagliava gli orari. */
+.dati li > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .dati svg { color: var(--tenue); margin-top: 2px; }
 .azioni { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 3rem; padding: 0 14px; border-radius: 14px; border: 1px solid var(--linea); background: var(--fondo); font-weight: 600; text-decoration: none; color: var(--inchiostro); }
