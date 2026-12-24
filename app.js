@@ -547,10 +547,10 @@ function fai(azione, l) {
       const p = leggi("proposte", []); p.push({ osm: l.osm, testo: `${tx} (fonte: ${f})` }); scrivi("proposte", p); guadagna(15, "Inviata alla verifica"); return true; });
   if (azione === "ordine") return modulo(l, "Ordina e ritira", `
       <label class="campo">Cosa ti serve?<textarea id="lista" rows="4" placeholder="Es. pane, latte, mezzo chilo di mele"></textarea></label>
-      <label class="campo">Quando passi?<input id="ritiro" type="time" value="18:00"></label>${arrotonda()}`,
+      <label class="campo">Quando passi?<input id="ritiro" type="time" value="18:00"></label>`,
     () => { const tx = $("#lista").value.trim(); if (!tx) { avvisa("Scrivi cosa ti serve"); return false; }
       aggiungiAgenda({ tipo: "Ordine", osm: l.osm, nome: nomeDi(l), quando: oggiAlle($("#ritiro").value), dettaglio: tx });
-      donazione(); guadagna(10, "Ordine inviato"); return true; });
+      guadagna(10, "Ordine inviato"); return true; });
   if (azione === "camera") return modulo(l, "Prenota una camera", `
       <label class="campo">Arrivo<input id="arrivo" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="campo">Notti<input id="notti" type="number" min="1" value="1"></label>
@@ -576,8 +576,6 @@ function fai(azione, l) {
   disegna();
 }
 const oggiAlle = (hhmm) => { const d = new Date(); const [h, m] = hhmm.split(":"); d.setHours(+h, +m, 0, 0); return d.toISOString(); };
-const arrotonda = () => leggi("arrotonda", false) ? `<p class="fonte"><span class="etich ok">${icona("dono")} Arrotondamento solidale attivo</span> La differenza va a ${esc(leggi("associazione", "un'associazione del paese"))}.</p>` : "";
-function donazione() { if (leggi("arrotonda", false)) scrivi("donato", +(leggi("donato", 0) + 0.5).toFixed(2)); }
 
 function modulo(l, titolo, html, conferma, dopo) {
   corpo(`
@@ -698,7 +696,6 @@ const MODULI = {
   farmacie: { nome: "Farmacie vicine", icona: "salute", desc: () => "Le più vicine a te, con il telefono", apri: () => { vai("mappa"); azzera(); S.cat = "salute"; S.sotto = 0; aggiorna(); altezza("medio"); } },
   avvisi: { nome: "Avvisi del mio paese", icona: "bacheca", desc: () => "Solo quello che hai scelto di vedere", apri: () => vai("bacheca") },
   punti: { nome: "Punti e crediti", icona: "moneta", desc: () => { const lv = livello(); return `${lv.nome} · ${lv.punti} punti · € ${lv.crediti} di crediti`; }, apri: () => vai("punti") },
-  solidale: { nome: "Arrotondamento solidale", icona: "dono", desc: () => leggi("arrotonda", false) ? `Attivo · donati € ${leggi("donato", 0).toFixed(2).replace(".", ",")}` : "Arrotonda gli ordini e aiuta un'associazione", apri: () => { const v = !leggi("arrotonda", false); scrivi("arrotonda", v); avvisa(v ? "Grazie: ogni ordine aiuta il paese" : "Arrotondamento spento"); paginaProfilo(); } },
   incontri: { nome: "I miei incontri", icona: "persone", desc: () => { const n = leggi("partecipo", []).length + leggi("incontri", []).length; return n ? `${n} in programma` : "Una pizza, un aperitivo, una partita"; }, apri: () => vai("incontri") },
   attivita: { nome: "La mia attività", icona: "attivita", desc: () => { const r = leggi("rivendicate", []).length; return r ? `Ne gestisci ${r}` : "Riscattala gratis o registrala"; }, apri: () => vai("registra") },
 };
@@ -1000,9 +997,8 @@ function paginaPunti() {
     <div class="livello"><small>Livello ${lv.n}</small><div><strong style="font-size:1.25rem">${lv.nome}</strong></div>
       <div class="barra-liv"><i style="width:${lv.avanzamento}%"></i></div>
       <small>${lv.punti} punti · altri ${100 - lv.avanzamento} per il prossimo livello</small></div>
-    <div class="saldo"><div><small>Crediti del territorio</small><b>€ ${lv.crediti}</b><small>sconto nelle attività aderenti</small></div>
-      <div><small>Donato al paese</small><b>€ ${leggi("donato", 0).toFixed(2).replace(".", ",")}</b><small>con l'arrotondamento solidale</small></div></div>
-    <p class="fonte"><span class="etich demo">Dimostrazione</span> Punti, crediti e donazioni non sono ancora collegati a un sistema vero.</p>`);
+    <div class="saldo"><div><small>Crediti del territorio</small><b>€ ${lv.crediti}</b><small>sconto nelle attività aderenti</small></div></div>
+    <p class="fonte"><span class="etich demo">Dimostrazione</span> Punti e crediti non sono ancora collegati a un sistema vero.</p>`);
 }
 
 /* ---- Ruoli: chi usa l'app e per cosa. Ognuno vede in cima al Profilo i suoi strumenti. ---- */
@@ -1044,7 +1040,7 @@ const GUSTI = {
 const anziano = (eta) => eta === "65–74" || eta === "75 e più";
 function moduloDati(u, pulsante) {
   return `<label class="campo">Come ti chiami?<input id="d-nome" autocomplete="given-name" value="${esc(u.nome || "")}"></label>
-    <label class="campo">Dove vivi?<select id="d-comune">${T.comuni.slice().sort((a, c) => a.nome.localeCompare(c.nome)).map((c) => `<option value="${c.id}" ${c.id === (u.comune ?? "teggiano") ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}<option value="" ${u.comune === null ? "selected" : ""}>Sono di passaggio</option></select></label>
+    <label class="campo">Dove vivi?<select id="d-comune"><option value="" ${u.comune ? "" : "selected"}>Sono di passaggio</option>${T.comuni.slice().sort((a, c) => a.nome.localeCompare(c.nome)).map((c) => `<option value="${c.id}" ${c.id === u.comune ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}</select></label>
     <p class="domanda">Quanti anni hai?</p>
     <div class="scelte a-capo">${FASCE.map((x) => `<button class="scelta" data-eta="${x}" aria-pressed="${u.eta === x}">${x}</button>`).join("")}</div>
     <p class="domanda">Come userai l'app? <span class="nota-tenue" style="font-weight:400">Puoi scegliere più di una cosa</span></p>

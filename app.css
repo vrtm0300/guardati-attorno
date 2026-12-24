@@ -144,7 +144,7 @@ svg.i { width: 1.25em; height: 1.25em; flex: none; stroke: currentColor; fill: n
 .livello .barra-liv { height: 6px; border-radius: 9px; background: #dde3e8; margin: 10px 0 6px; overflow: hidden; }
 .livello .barra-liv i { display: block; height: 100%; background: var(--oro); border-radius: 9px; }
 .livello small { color: var(--tenue); }
-.saldo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.saldo { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
 .saldo div { background: var(--superficie); border-radius: 14px; padding: 12px; }
 .saldo b { display: block; font-size: 1.3rem; color: var(--inchiostro); }
 .saldo small { color: var(--tenue); }
